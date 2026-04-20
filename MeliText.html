@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeliText</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background: #FFE600;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .toolbar {
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+            padding: 8px 16px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .toolbar button {
+            padding: 4px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #fafafa;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.15s;
+        }
+
+        .toolbar button:hover {
+            background: #FFE600;
+            border-color: #ccc;
+        }
+
+        .toolbar button.active {
+            background: #FFE600;
+            border-color: #bbb;
+            font-weight: 600;
+        }
+
+        .toolbar select {
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .separator {
+            width: 1px;
+            height: 24px;
+            background: #ddd;
+            margin: 0 4px;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .container {
+            flex: 1;
+            background: #f5f5f5;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+        }
+
+        #editor {
+            flex: 1;
+            padding: 32px 48px;
+            font-size: 15px;
+            line-height: 1.7;
+            outline: none;
+            overflow-y: auto;
+            background: #fff;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            min-height: 400px;
+        }
+
+        /* ── Painel de Snippets ── */
+        .snippets-panel {
+            width: 0;
+            overflow: hidden;
+            background: #fff;
+            border-left: 1px solid #ddd;
+            transition: width 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .snippets-panel.open {
+            width: 320px;
+        }
+
+        .panel-inner {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .panel-header button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: #888;
+            line-height: 1;
+        }
+
+        .panel-header button:hover {
+            color: #333;
+        }
+
+        /* Formulário de novo snippet */
+        .snippet-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .snippet-form label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .snippet-form input,
+        .snippet-form textarea {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .snippet-form input:focus,
+        .snippet-form textarea:focus {
+            outline: none;
+            border-color: #FFE600;
+            box-shadow: 0 0 0 2px rgba(255,230,0,0.3);
+        }
+
+        .snippet-form textarea {
+            min-height: 70px;
+        }
+
+        .btn-add {
+            padding: 7px 14px;
+            background: #FFE600;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-add:hover {
+            background: #f0d800;
+        }
+
+        /* Lista de snippets */
+        .snippets-list-header {
+            font-size: 12px;
+            font-weight: 700;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .snippets-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .snippet-item {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .snippet-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .snippet-shortcut {
+            font-size: 12px;
+            font-weight: 700;
+            color: #333;
+            background: #FFE600;
+            padding: 1px 6px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        .snippet-preview {
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #bbb;
+            font-size: 16px;
+            flex-shrink: 0;
+            line-height: 1;
+            padding: 2px;
+        }
+
+        .btn-delete:hover {
+            color: #e00;
+        }
+
+        .empty-state {
+            font-size: 13px;
+            color: #aaa;
+            text-align: center;
+            padding: 12px 0;
+        }
+
+        /* Seção variáveis em progresso */
+        .variables-section {
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+        }
+
+        .variables-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .variables-header span {
+            font-size: 12px;
+            font-weight: 700;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-progress {
+            font-size: 10px;
+            font-weight: 700;
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+            border-radius: 10px;
+            padding: 1px 7px;
+        }
+
+        .variable-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 5px;
+            margin-bottom: 6px;
+            opacity: 0.7;
+        }
+
+        .variable-item code {
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+            background: #efefef;
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        .variable-item .var-desc {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .badge-soon {
+            font-size: 10px;
+            background: #e8e8e8;
+            color: #888;
+            border-radius: 10px;
+            padding: 1px 7px;
+        }
+
+        /* Tooltip de hint */
+        .hint {
+            font-size: 11px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        footer {
+            background: #fff;
+            border-top: 1px solid #ddd;
+            padding: 6px 20px;
+            font-size: 12px;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MeliText</h1>
+    </header>
+
+    <div class="toolbar">
+        <select id="fontSize" onchange="changeFontSize(this.value)">
+            <option value="12">12</option>
+            <option value="14" selected>14</option>
+            <option value="16">16</option>
+            <option value="18">18</option>
+            <option value="24">24</option>
+            <option value="32">32</option>
+        </select>
+        <div class="separator"></div>
+        <button onclick="exec('bold')" title="Negrito"><b>N</b></button>
+        <button onclick="exec('italic')" title="Itálico"><i>I</i></button>
+        <button onclick="exec('underline')" title="Sublinhado"><u>S</u></button>
+        <div class="separator"></div>
+        <button onclick="exec('justifyLeft')" title="Alinhar esquerda">&#8676;</button>
+        <button onclick="exec('justifyCenter')" title="Centralizar">&#8596;</button>
+        <button onclick="exec('justifyRight')" title="Alinhar direita">&#8677;</button>
+        <div class="separator"></div>
+        <button onclick="exec('insertUnorderedList')" title="Lista">&#8226; Lista</button>
+        <div class="separator"></div>
+        <button onclick="clearEditor()" title="Limpar">Limpar</button>
+        <button onclick="copyText()" title="Copiar tudo">Copiar</button>
+        <div class="separator"></div>
+        <button id="btnSnippets" onclick="togglePanel()" title="Snippets">⚡ Snippets</button>
+    </div>
+
+    <div class="main-area">
+        <div class="container">
+            <div id="editor" contenteditable="true" spellcheck="true">
+                Comece a digitar aqui...
+            </div>
+        </div>
+
+        <!-- Painel de Snippets -->
+        <div class="snippets-panel" id="snippetsPanel">
+            <div class="panel-inner">
+                <div class="panel-header">
+                    <h2>⚡ Snippets</h2>
+                    <button onclick="togglePanel()" title="Fechar">✕</button>
+                </div>
+
+                <p class="hint">Digite <strong>/atalho</strong> + <kbd>Tab</kbd> para expandir</p>
+
+                <!-- Formulário de novo snippet -->
+                <div class="snippet-form">
+                    <label for="inputShortcut">Atalho</label>
+                    <input type="text" id="inputShortcut" placeholder="/saudacao" spellcheck="false">
+                    <label for="inputText">Texto expandido</label>
+                    <textarea id="inputText" placeholder="Olá! Como posso ajudar?"></textarea>
+                    <button class="btn-add" onclick="addSnippet()">+ Adicionar snippet</button>
+                </div>
+
+                <!-- Lista de snippets salvos -->
+                <div class="snippets-list-header">Meus Snippets</div>
+                <div class="snippets-list" id="snippetsList"></div>
+
+                <!-- Variáveis dinâmicas (em progresso) -->
+                <div class="variables-section">
+                    <div class="variables-header">
+                        <span>Variáveis dinâmicas</span>
+                        <span class="badge-progress">em progresso</span>
+                    </div>
+                    <div class="variable-item">
+                        <div>
+                            <code>{data}</code>
+                            <div class="var-desc">Insere a data atual</div>
+                        </div>
+                        <span class="badge-soon">em breve</span>
+                    </div>
+                    <div class="variable-item">
+                        <div>
+                            <code>{cursor}</code>
+                            <div class="var-desc">Posiciona o cursor após expansão</div>
+                        </div>
+                        <span class="badge-soon">em breve</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <span id="charCount">Caracteres: 0</span>
+        <span>MeliText &copy; 2026</span>
+    </footer>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const charCount = document.getElementById('charCount');
+
+        // ── Editor básico ──────────────────────────────────────────
+
+        editor.addEventListener('focus', function () {
+            if (editor.innerText.trim() === 'Comece a digitar aqui...') {
+                editor.innerText = '';
+            }
+        });
+
+        editor.addEventListener('input', function () {
+            const text = editor.innerText;
+            charCount.textContent = 'Caracteres: ' + text.replace(/\n/g, '').length;
+        });
+
+        function exec(cmd) {
+            document.execCommand(cmd, false, null);
+            editor.focus();
+        }
+
+        function changeFontSize(size) {
+            editor.style.fontSize = size + 'px';
+            editor.focus();
+        }
+
+        function clearEditor() {
+            if (confirm('Deseja limpar todo o texto?')) {
+                editor.innerText = '';
+                charCount.textContent = 'Caracteres: 0';
+                editor.focus();
+            }
+        }
+
+        function copyText() {
+            const text = editor.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Texto copiado para a área de transferência!');
+            });
+        }
+
+        // ── Painel de Snippets ────────────────────────────────────
+
+        function togglePanel() {
+            const panel = document.getElementById('snippetsPanel');
+            const btn = document.getElementById('btnSnippets');
+            panel.classList.toggle('open');
+            btn.classList.toggle('active');
+        }
+
+        // ── Armazenamento de Snippets (localStorage) ──────────────
+
+        function loadSnippets() {
+            try {
+                return JSON.parse(localStorage.getItem('melitext_snippets') || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveSnippets(snippets) {
+            localStorage.setItem('melitext_snippets', JSON.stringify(snippets));
+        }
+
+        function normalizeShortcut(val) {
+            val = val.trim();
+            if (!val.startsWith('/')) val = '/' + val;
+            return val.toLowerCase().replace(/\s+/g, '');
+        }
+
+        function addSnippet() {
+            const shortcutInput = document.getElementById('inputShortcut');
+            const textInput = document.getElementById('inputText');
+
+            const shortcut = normalizeShortcut(shortcutInput.value);
+            const text = textInput.value.trim();
+
+            if (!shortcut || shortcut === '/') {
+                alert('Informe um atalho válido (ex: /saudacao)');
+                shortcutInput.focus();
+                return;
+            }
+            if (!text) {
+                alert('Informe o texto expandido do snippet.');
+                textInput.focus();
+                return;
+            }
+
+            const snippets = loadSnippets();
+            if (snippets.find(s => s.shortcut === shortcut)) {
+                if (!confirm(`O atalho "${shortcut}" já existe. Deseja substituir?`)) return;
+                const idx = snippets.findIndex(s => s.shortcut === shortcut);
+                snippets[idx].text = text;
+            } else {
+                snippets.push({ shortcut, text });
+            }
+
+            saveSnippets(snippets);
+            shortcutInput.value = '';
+            textInput.value = '';
+            renderSnippets();
+        }
+
+        function deleteSnippet(shortcut) {
+            if (!confirm(`Remover o snippet "${shortcut}"?`)) return;
+            const snippets = loadSnippets().filter(s => s.shortcut !== shortcut);
+            saveSnippets(snippets);
+            renderSnippets();
+        }
+
+        function renderSnippets() {
+            const list = document.getElementById('snippetsList');
+            const snippets = loadSnippets();
+
+            if (snippets.length === 0) {
+                list.innerHTML = '<p class="empty-state">Nenhum snippet ainda.<br>Adicione um acima!</p>';
+                return;
+            }
+
+            list.innerHTML = snippets.map(s => `
+                <div class="snippet-item">
+                    <div class="snippet-item-info">
+                        <span class="snippet-shortcut">${escapeHtml(s.shortcut)}</span>
+                        <div class="snippet-preview">${escapeHtml(s.text)}</div>
+                    </div>
+                    <button class="btn-delete" onclick="deleteSnippet('${escapeAttr(s.shortcut)}')" title="Remover">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        function escapeAttr(str) {
+            return str.replace(/'/g, "\\'");
+        }
+
+        // ── Expansão de snippets no editor ────────────────────────
+
+        editor.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return;
+
+            const range = sel.getRangeAt(0);
+            if (!range.collapsed) return;
+
+            // Pega o texto do nó atual até o cursor
+            const node = range.startContainer;
+            if (node.nodeType !== Node.TEXT_NODE) return;
+
+            const textBefore = node.textContent.slice(0, range.startOffset);
+
+            // Encontra o último token que começa com /
+            const match = textBefore.match(/(\/\S+)$/);
+            if (!match) return;
+
+            const typed = match[1].toLowerCase();
+            const snippets = loadSnippets();
+            const found = snippets.find(s => s.shortcut === typed);
+
+            if (!found) return;
+
+            e.preventDefault();
+
+            // Remove o atalho digitado e insere o texto expandido
+            const startOffset = range.startOffset - match[1].length;
+            const deleteRange = document.createRange();
+            deleteRange.setStart(node, startOffset);
+            deleteRange.setEnd(node, range.startOffset);
+            deleteRange.deleteContents();
+
+            // Insere o texto como nó de texto (preserva posição)
+            const textNode = document.createTextNode(found.text);
+            deleteRange.insertNode(textNode);
+
+            // Move o cursor para o final do texto inserido
+            const newRange = document.createRange();
+            newRange.setStartAfter(textNode);
+            newRange.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+
+            // Atualiza contagem
+            charCount.textContent = 'Caracteres: ' + editor.innerText.replace(/\n/g, '').length;
+        });
+
+        // ── Inicialização ─────────────────────────────────────────
+        renderSnippets();
+    </script>
+
+</body>
+</html>
